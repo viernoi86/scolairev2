@@ -1,0 +1,445 @@
+<!DOCTYPE html><html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liste d’affaires scolaires</title>
+  <style>
+    :root{
+      --bg:#0e0f13;--card:#171923;--muted:#9aa3b2;--text:#e9edf3;--accent:#6366f1;--ok:#16a34a;--no:#ef4444;--brand:#3b82f6;--shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;background:linear-gradient(135deg,#0b0c10,#141727);color:var(--text)}
+    header{position:sticky;top:0;z-index:5;background:rgba(20,23,39,.8);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
+    .wrap{display:grid;grid-template-columns:280px 1fr;min-height:100dvh}
+    aside{position:sticky;top:0;height:100dvh;padding:22px;background:linear-gradient(180deg,#141827,#0e101a);border-right:1px solid rgba(255,255,255,.06)}
+    .profile{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#22263a;box-shadow:var(--shadow)}
+    .sidebar-title{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 8px}
+    .summary{overflow:auto;max-height:calc(100dvh - 170px);padding-right:6px}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#21263b;border:1px solid rgba(255,255,255,.06);font-size:12px;margin:4px 6px 0 0}
+    main{padding:28px}
+    h1{font-size:40px;margin:16px 0 8px;letter-spacing:.3px}
+    .muted{color:var(--muted)}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+    .grid{display:grid;gap:14px}
+    .two{grid-template-columns:1fr 1fr}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:#1a1f2f;border:1px solid rgba(255,255,255,.06)}
+    label.item{display:flex;align-items:center;gap:10px;font-weight:600}
+    .yn{display:flex;align-items:center;gap:8px}
+    .yn input{display:none}
+    .yn .btn{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}
+    .yn input:checked + .btn{outline:2px solid transparent}
+    .yn input.yes:checked + .btn{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.35)}
+    .yn input.no:checked + .btn{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.35)}
+    .dims{display:flex;flex-wrap:wrap;gap:8px}
+    .dim{padding:6px 10px;border-radius:999px;background:#21263b;border:1px solid rgba(255,255,255,.08);font-size:12px}
+    .acc{
+      border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.06)
+    }
+    details{background:#121729}
+    details+details{border-top:1px solid rgba(255,255,255,.06)}
+    summary{cursor:pointer;list-style:none;padding:16px 18px;font-weight:700;background:#151a2d}
+    summary::-webkit-details-marker{display:none}
+    .sect{padding:16px}
+    .submit{margin-top:18px;display:flex;justify-content:flex-end}
+    button.primary{background:linear-gradient(135deg,var(--brand),var(--accent));border:none;padding:12px 18px;border-radius:12px;color:white;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+    button.primary:disabled{opacity:.6;cursor:not-allowed}
+    .note{font-size:12px;color:var(--muted)}
+    .cookie-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50}
+    .cookie-modal{width:min(680px,92vw);background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+    .cookie-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,.14);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer}
+    .accent{background:linear-gradient(135deg,var(--brand),var(--accent));border:none;color:white;padding:10px 14px;border-radius:10px;cursor:pointer}
+    .blocked{pointer-events:none;filter:grayscale(.5);opacity:.75}
+    .sidebar-legend{display:flex;align-items:center;gap:8px;opacity:.85}
+    .footer{margin-top:22px;font-size:12px;color:var(--muted)}
+    @media (max-width: 900px){
+      .wrap{grid-template-columns:1fr}
+      aside{position:static;height:auto}
+      .summary{max-height:unset}
+    }
+  </style>
+</head>
+<body>
+  <header class="card" style="border-radius:0;">
+    <div style="display:flex;align-items:center;gap:16px;max-width:1200px;margin:0 auto;padding:10px 16px">
+      <div class="avatar">📚</div>
+      <div>
+        <h1 style="margin:0">Liste d’affaires scolaires</h1>
+        <div class="muted">Choisissez un profil puis cochez vos fournitures. Ajoutez un soupçon d’emoji ✨.</div>
+      </div>
+    </div>
+  </header>  <div class="wrap" id="app">
+    <!-- Left sidebar -->
+    <aside>
+      <div class="profile" id="sidebarProfile">
+        <div class="avatar" id="avatar">👤</div>
+        <div>
+          <div class="sidebar-legend"><strong id="sideName">Profil</strong></div>
+          <div class="note">Sélectionnez William ou Paloma</div>
+        </div>
+      </div>
+      <div class="sidebar-title">Récapitulatif</div>
+      <div class="summary" id="summary"></div>
+      <div class="footer">Barre latérale persistante • Mise à jour en direct</div>
+    </aside><!-- Main content -->
+<main>
+  <form id="form" class="grid" autocomplete="on">
+    <div class="card">
+      <div class="grid two" role="group" aria-labelledby="profil-legend">
+        <div>
+          <div id="profil-legend" class="muted" style="margin-bottom:6px">Profil</div>
+          <div class="row">
+            <label class="item"><input type="radio" name="profil" value="William" required> 👤 William</label>
+            <label class="item"><input type="radio" name="profil" value="Paloma" required> 👤 Paloma</label>
+          </div>
+          <div class="note">Une seule réponse possible.</div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom:6px">Conseil</div>
+          <div class="row" style="justify-content:flex-start">💡 Vous pouvez tout dérouler et cocher au fur et à mesure.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="acc card">
+      <details open>
+        <summary>📓 Cahiers — Oui ✅ / Non ❌ + dimensions</summary>
+        <div class="sect grid">
+          <div class="row">
+            <label class="item">📓 Cahier(s) (ligné)</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="cahier" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="cahier" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="dims" aria-label="Dimensions disponibles">
+            <label class="dim"><input type="checkbox" name="cahier_dims" value="17×22"> 17×22</label>
+            <label class="dim"><input type="checkbox" name="cahier_dims" value="A4 (21×29,7)"> A4 (21×29,7)</label>
+            <label class="dim"><input type="checkbox" name="cahier_dims" value="24×32"> 24×32</label>
+            <label class="dim"><input type="checkbox" name="cahier_dims" value="Petit format (A5)"> A5</label>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>✒️ Stylos & écriture</summary>
+        <div class="sect grid">
+          <div class="row">
+            <label class="item">🖊️ Stylo bille (bleu/noir)</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="stylo" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="stylo" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">🖋️ Stylo plume + cartouches</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="plume" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="plume" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">🖍️ Surligneurs</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="surligneurs" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="surligneurs" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>📘 Carnets, classeurs & papiers</summary>
+        <div class="sect grid">
+          <div class="row">
+            <label class="item">📒 Classeur + intercalaires</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="classeur" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="classeur" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">📄 Feuilles simples A4</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="feuilles" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="feuilles" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">🗂️ Protège-documents</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="protege" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="protege" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>📏 Trousse & géométrie</summary>
+        <div class="sect grid">
+          <div class="row">
+            <label class="item">✏️ Crayon à papier HB</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="crayon" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="crayon" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">📏 Règle 30 cm</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="regle" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="regle" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">📐 Équerre & rapporteur</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="geo" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="geo" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">🧮 Calculatrice (lycée)</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="calc" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="calc" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>🎨 Divers</summary>
+        <div class="sect grid">
+          <div class="row">
+            <label class="item">🧴 Colle / ciseaux</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="colle" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="colle" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="item">🧽 Trousse + gomme</label>
+            <div class="yn">
+              <label><input class="yes" type="radio" name="trousse" value="Oui"><span class="btn">✅ Oui</span></label>
+              <label><input class="no" type="radio" name="trousse" value="Non"><span class="btn">❌ Non</span></label>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="submit">
+      <button type="submit" class="primary" id="submitBtn">Soumettre 🚀</button>
+    </div>
+    <div class="note">En soumettant, vos réponses seront envoyées sur le salon Discord configuré via le webhook fourni.</div>
+  </form>
+</main>
+
+  </div>  <!-- Cookie consent -->  <div class="cookie-backdrop" id="cookieBackdrop" role="dialog" aria-modal="true">
+    <div class="cookie-modal">
+      <h2 style="margin:4px 0 6px">🍪 Consentement cookies</h2>
+      <p class="muted">Pour le bon fonctionnement du site (sauvegarde locale et envoi au Discord), merci d’accepter les cookies. Sans votre accord, vous ne pourrez pas interagir avec le site.</p>
+      <div class="cookie-actions">
+        <button class="ghost" id="decline">Refuser</button>
+        <button class="accent" id="accept">Accepter</button>
+      </div>
+    </div>
+  </div>  <script>
+    // === Utilitaires d'UA pour l'embed "device" ===
+    function detectOS(ua){
+      ua = ua || navigator.userAgent;
+      if(/Windows NT/i.test(ua)) return 'Windows';
+      if(/Android/i.test(ua)) return 'Android';
+      if(/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+      if(/Mac OS X|Macintosh/i.test(ua)) return 'macOS';
+      if(/CrOS/i.test(ua)) return 'ChromeOS';
+      if(/Linux/i.test(ua)) return 'Linux';
+      return 'Inconnu';
+    }
+    function detectBrowser(ua){
+      ua = ua || navigator.userAgent;
+      if(/Edg\//.test(ua)) return 'Microsoft Edge';
+      if(/OPR\//.test(ua)) return 'Opera';
+      if(/Firefox\//.test(ua)) return 'Firefox';
+      if(/Chrome\//.test(ua)) return 'Chrome';
+      if(/Safari\//.test(ua)) return 'Safari';
+      return 'Inconnu';
+    }
+    function detectBrandModel(ua){
+      ua = ua || navigator.userAgent;
+      let brand = 'Inconnu', model = 'Inconnu';
+      // Android models
+      const m = ua.match(/;\s?([A-Za-z0-9-]+)\s?Build/);
+      if(m){ model = m[1]; }
+      if(/SM-|Samsung|SAMSUNG/i.test(ua)) brand = 'Samsung';
+      else if(/Pixel/i.test(ua)) { brand = 'Google'; if(model==='Inconnu') model = 'Pixel'; }
+      else if(/HUAWEI|HONOR/i.test(ua)) brand = 'Huawei/Honor';
+      else if(/Mi |Redmi|MIX|M200|POCO/i.test(ua)) brand = 'Xiaomi/POCO';
+      else if(/iPhone|iPad/i.test(ua)) { brand = 'Apple'; model = ua.match(/iPhone|iPad/i)?.[0] || model; }
+      return {brand, model};
+    }
+
+    // === Cookie gate ===
+    const cookieBackdrop = document.getElementById('cookieBackdrop');
+    const app = document.getElementById('app');
+    const acceptBtn = document.getElementById('accept');
+    const declineBtn = document.getElementById('decline');
+    let COOKIES_ACCEPTED = false;
+
+    function blockUI(block){
+      if(block){ app.classList.add('blocked'); cookieBackdrop.style.display='flex'; }
+      else { app.classList.remove('blocked'); cookieBackdrop.style.display='none'; }
+    }
+
+    function sendDeviceWebhook(){
+      const os = detectOS();
+      const browser = detectBrowser();
+      const {brand, model} = detectBrandModel();
+      const deviceName = brand !== 'Inconnu' ? `${brand} ${model}` : (navigator.platform || 'Appareil web');
+      const visitTime = new Date().toLocaleString();
+
+      const payload = {
+        username: '🎒 Scolaire Bot',
+        embeds: [
+          {
+            title: '🍪 Consentement accepté',
+            description: 'Détails de l’appareil et de la visite',
+            color: 0x5865F2, // Discord blurple
+            fields: [
+              { name: '👤 Nom de l\'appareil', value: deviceName, inline: false },
+              { name: '🏷️ Marque', value: brand, inline: true },
+              { name: '🧩 Modèle', value: model, inline: true },
+              { name: '🌐 Navigateur', value: browser, inline: true },
+              { name: '🖥️ Système', value: os, inline: true },
+              { name: '⏰ Heure de visite', value: visitTime, inline: true }
+            ],
+            footer: { text: 'Barre latérale • Profil affiché sur le site' }
+          }
+        ]
+      };
+
+      // Envoi au webhook cookies
+      fetch('https://discord.com/api/webhooks/1407339044450336768/mW1FB56HL6Y7SE08-7iKorn4PR_IaNI23EgwJd6PSgZ9mS_9OCjq1HjsoSSOvYSnDqr4', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      }).catch(()=>{});
+    }
+
+    // Gate au chargement — toujours redemander les cookies à chaque ouverture
+    blockUI(true);
+
+    acceptBtn?.addEventListener('click', ()=>{
+      COOKIES_ACCEPTED = true;
+      blockUI(false);
+      sendDeviceWebhook();
+    });
+    declineBtn?.addEventListener('click', ()=>{
+      alert('Vous devez accepter les cookies pour utiliser le site.');
+    });
+
+    // === Récapitulatif dynamique + profil ===
+    const form = document.getElementById('form');
+    const summary = document.getElementById('summary');
+    const sideName = document.getElementById('sideName');
+    const avatar = document.getElementById('avatar');
+
+    function getFormData(){
+      const data = new FormData(form);
+      const out = Object.create(null);
+      for(const [k,v] of data.entries()){
+        if(out[k]){ if(!Array.isArray(out[k])) out[k] = [out[k]]; out[k].push(v); }
+        else out[k] = v;
+      }
+      // Include unchecked radio groups as "Non" if not chosen
+      ['cahier','stylo','plume','surligneurs','classeur','feuilles','protege','crayon','regle','geo','calc','colle','trousse'].forEach(k=>{
+        if(!(k in out)) out[k] = 'Non';
+      });
+      if(!out['profil']) out['profil'] = '';
+      // Dimensions cahier as array
+      out['cahier_dims'] = Array.from(form.querySelectorAll('input[name="cahier_dims"]:checked')).map(x=>x.value);
+      return out;
+    }
+
+    function renderSummary(){
+      const d = getFormData();
+      sideName.textContent = d.profil ? `👤 ${d.profil}` : 'Profil';
+      avatar.textContent = d.profil ? '👤' : '👤';
+      const items = [
+        ['📓 Cahier(s)', d.cahier + (d.cahier==='Oui' && d.cahier_dims.length? ` • ${d.cahier_dims.join(', ')}`:'' )],
+        ['🖊️ Stylo bille', d.stylo],
+        ['🖋️ Stylo plume', d.plume],
+        ['🖍️ Surligneurs', d.surligneurs],
+        ['📒 Classeur', d.classeur],
+        ['📄 Feuilles A4', d.feuilles],
+        ['🗂️ Protège-documents', d.protege],
+        ['✏️ Crayon HB', d.crayon],
+        ['📏 Règle 30 cm', d.regle],
+        ['📐 Équerre & rapporteur', d.geo],
+        ['🧮 Calculatrice', d.calc],
+        ['🧴 Colle / ciseaux', d.colle],
+        ['🧽 Trousse + gomme', d.trousse]
+      ];
+      summary.innerHTML = items.map(([label, val])=>`<div class="chip">${label} • <strong>${val}</strong></div>`).join('');
+    }
+
+    form.addEventListener('change', renderSummary);
+    window.addEventListener('DOMContentLoaded', renderSummary);
+
+    // === Soumission -> Webhook Discord (réponses) ===
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      if(!COOKIES_ACCEPTED){
+        alert('Veuillez accepter les cookies pour soumettre.');
+        blockUI(true); return;
+      }
+
+      const fields = [];
+      const pushField = (name, value) => fields.push({ name, value: String(value||'Non'), inline: false });
+      pushField('📓 Cahier(s)', d.cahier + (d.cahier==='Oui' && d.cahier_dims.length? `\n• ${d.cahier_dims.join('\n• ')}`:''));
+      pushField('🖊️ Stylo bille', d.stylo);
+      pushField('🖋️ Stylo plume', d.plume);
+      pushField('🖍️ Surligneurs', d.surligneurs);
+      pushField('📒 Classeur', d.classeur);
+      pushField('📄 Feuilles A4', d.feuilles);
+      pushField('🗂️ Protège-documents', d.protege);
+      pushField('✏️ Crayon HB', d.crayon);
+      pushField('📏 Règle 30 cm', d.regle);
+      pushField('📐 Équerre & rapporteur', d.geo);
+      pushField('🧮 Calculatrice', d.calc);
+      pushField('🧴 Colle / ciseaux', d.colle);
+      pushField('🧽 Trousse + gomme', d.trousse);
+
+      const payload = {
+        username: '🎒 Scolaire Bot',
+        content: `┃ **Profil**: 👤 ${d.profil}`,
+        embeds: [
+          {
+            title: '📚 Liste d’affaires scolaires — Soumission',
+            description: 'Récapitulatif des fournitures sélectionnées',
+            color: 0x22c55e,
+            fields,
+            footer: { text: 'Barre latérale • Profil: ' + d.profil }
+          }
+        ]
+      };
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Envoi…';
+      try{
+        const res = await fetch('https://discord.com/api/webhooks/1407338967262695464/tgMj1-_TLGlmDnpWMh9dxr3huYU7HJNegJnvhBV6jnB-JoowTsS5cr_XYu6IcAnT0aMv', {
+          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+        });
+        if(!res.ok){ throw new Error('Webhook HTTP ' + res.status); }
+        btn.textContent = 'Envoyé ✅';
+        alert('Soumission envoyée sur Discord !');
+      }catch(err){
+        console.error(err);
+        alert('Échec de l’envoi au webhook Discord. Vérifiez la connexion et les permissions (CORS).');
+      }finally{
+        btn.disabled = false; btn.textContent = 'Soumettre 🚀';
+      }
+    });
+  </script></body>
+                                        </html>
